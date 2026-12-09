@@ -1,26 +1,40 @@
 model_list:
-  # Default alias for hybrid auto-routing (rewritten by SensitiveRedactionGuardrail)
+  # Hybrid auto-routing entrypoint (rewritten by SensitiveRedactionGuardrail)
   - model_name: auto
     litellm_params:
       model: os.environ/LOCAL_LLM_MODEL
       api_base: os.environ/LOCAL_LLM_BASE_URL
       api_key: os.environ/LOCAL_LLM_API_KEY
 
-  # Local low-latency tier (llama.cpp / vLLM / Ollama)
+  # Local low-latency tier (Qwen3.5-9B-Q4_K_M on RTX 5070)
   - model_name: local-fast
     litellm_params:
       model: os.environ/LOCAL_LLM_MODEL
       api_base: os.environ/LOCAL_LLM_BASE_URL
       api_key: os.environ/LOCAL_LLM_API_KEY
 
-  # Cloud economy tier (for L2 redacted & general traffic)
+  # Local 27B tier (bonsai2-27b PQ2_0 on RTX 5070)
+  - model_name: local-27b
+    litellm_params:
+      model: os.environ/LOCAL_27B_MODEL
+      api_base: os.environ/LOCAL_27B_BASE_URL
+      api_key: os.environ/LOCAL_27B_API_KEY
+
+  # Commercial Economy tier 1 (DeepSeek-V4-Flash)
   - model_name: cloud-econ
     litellm_params:
       model: os.environ/CLOUD_ECON_MODEL
       api_base: os.environ/CLOUD_ECON_BASE_URL
       api_key: os.environ/CLOUD_ECON_API_KEY
 
-  # Cloud flagship tier (for complex architecture & deep debugging)
+  # Commercial Economy tier 2 (Alibaba Bailian Qwen3.8-Flash)
+  - model_name: cloud-bailian
+    litellm_params:
+      model: os.environ/BAILIAN_MODEL
+      api_base: os.environ/BAILIAN_BASE_URL
+      api_key: os.environ/BAILIAN_API_KEY
+
+  # Commercial Flagship tier (Claude Sonnet 5 via Packy)
   - model_name: cloud-flagship
     litellm_params:
       model: os.environ/CLOUD_FLAGSHIP_MODEL
