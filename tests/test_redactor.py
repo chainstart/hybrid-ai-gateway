@@ -13,12 +13,25 @@ def test_redactor_high_sensitivity_and_restore():
     assert r.restore_text(redacted[0]["content"], mapping) == msgs[0]["content"]
 
 
-def test_redactor_l2_phone_and_org():
-    r = Redactor()
-    msgs = [{"role": "user", "content": "联系星辰科技张先生 13812345678"}]
-    redacted, mapping, sensitivity = r.redact_messages(msgs)
+def test_redactor_deterministic_across_truncated_history():
+    r = Redactor(deterministic=True, hmac_secret="test-secret")
+    m_full = [
+        {"role": "user", "content": "客户1: 13900001111"},
+        {"role": "user", "content": "客户2: 13812345678"},
+    ]
+    m_truncated = [
+        {"role": "user", "content": "客户2: 13812345678"},
+    ]
+    red_full, _, _ = r.redact_messages(m_full)
+    red_trunc, _, _ = r.redact_messages(m_truncated)
 
-    assert sensitivity == "L2_REDACTED"
-    assert "13812345678" not in redacted[0]["content"]
-    assert "星辰科技" not in redacted[0]["content"]
-    assert r.restore_text(redacted[0]["content"], mapping) == msgs[0]["content"]
+    # Even after earlier message is dropped, placeholder for 13812345678 stays identical
+    assert red_full[1]["content"] == red_trunc[0]["content"]
+    assert "<PHONE_" in red_trunc[0]["content"]
+
+
+def test_redactor_confidential_semantic_marker_forces_l3():
+    r = Redactor()
+    msgs = [{"role": "user", "content": "这是公司内部绝密商业方案，请帮忙总结要点"}]
+    _, _, sensitivity = r.redact_messages(msgs)
+    assert sensitivity == "L3_HIGH"

@@ -1,5 +1,13 @@
-"""Reversible PII, secret, and internal-schema redaction engine."""
+"""Reversible PII, secret, and internal-schema redaction engine (v0.2.0).
 
+Supports deterministic HMAC short-hash placeholders (e.g. <PHONE_a3f9>) so
+multi-turn history truncation/reordering never breaks placeholder numbering
+or invalidates upstream Prompt Caching prefixes.
+"""
+
+import hashlib
+import hmac
+import os
 import re
 from typing import Any
 
@@ -7,7 +15,7 @@ from typing import Any
 class Redactor:
     """Scans messages for sensitive entities, masks with placeholders, and restores responses."""
 
-    HIGH_RISK_TAGS = {"CONN_STR", "API_KEY", "ID_CARD"}
+    HIGH_RISK_TAGS = {"CONN_STR", "API_KEY", "ID_CARD", "CONFIDENTIAL"}
 
     RULES: list[tuple[str, re.Pattern[str]]] = [
         ("CONN_STR", re.compile(r"(?:postgresql|mysql|redis|mongodb)://[^\s'\"]+")),
@@ -26,12 +34,35 @@ class Redactor:
         ("PROJ", "Project-Phoenix"),
     ]
 
-    def __init__(self, extra_terms: list[tuple[str, str]] | None = None):
+    CONFIDENTIAL_MARKERS: tuple[str, ...] = (
+        "内部绝密",
+        "核心商业方案",
+        "核心源码",
+        "STRICT_LOCAL",
+        "CONFIDENTIAL",
+    )
+
+    def __init__(
+        self,
+        extra_terms: list[tuple[str, str]] | None = None,
+        deterministic: bool = True,
+        hmac_secret: str | None = None,
+    ):
         self.dict_terms = sorted(
             self.DEFAULT_DICT_TERMS + (extra_terms or []),
             key=lambda x: len(x[1]),
             reverse=True,
         )
+        self.deterministic = deterministic
+        secret_str = hmac_secret or os.getenv("REDACTION_HMAC_SECRET", "hybrid-gateway-dev-salt")
+        self._secret = secret_str.encode("utf-8")
+
+    def _make_placeholder(self, tag: str, secret: str, counters: dict[str, int]) -> str:
+        if self.deterministic:
+            digest = hmac.new(self._secret, f"{tag}:{secret}".encode("utf-8"), hashlib.sha256).hexdigest()[:4]
+            return f"<{tag}_{digest}>"
+        counters[tag] = counters.get(tag, 0) + 1
+        return f"<{tag}_{counters[tag]}>"
 
     def redact_text(
         self,
@@ -42,13 +73,19 @@ class Redactor:
     ) -> str:
         redacted = text
 
+        for marker in self.CONFIDENTIAL_MARKERS:
+            if marker in redacted:
+                found_tags.add("CONFIDENTIAL")
+
         def replace_with_tag(tag: str, secret: str) -> str:
             found_tags.add(tag)
             for k, v in mapping.items():
                 if v == secret:
                     return k
-            counters[tag] = counters.get(tag, 0) + 1
-            ph = f"<{tag}_{counters[tag]}>"
+            ph = self._make_placeholder(tag, secret, counters)
+            # Handle rare 4-hex hash collision in deterministic mode
+            while ph in mapping and mapping[ph] != secret:
+                ph = f"{ph[:-1]}x>"
             mapping[ph] = secret
             return ph
 
@@ -62,7 +99,11 @@ class Redactor:
 
         return redacted
 
-    def redact_messages(self, messages: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dict[str, str], str]:
+    def redact_messages(
+        self,
+        messages: list[dict[str, Any]],
+        force_sensitivity: str | None = None,
+    ) -> tuple[list[dict[str, Any]], dict[str, str], str]:
         mapping: dict[str, str] = {}
         counters: dict[str, int] = {}
         found_tags: set[str] = set()
@@ -85,7 +126,9 @@ class Redactor:
                 new_msg["content"] = new_parts
             out_msgs.append(new_msg)
 
-        if found_tags & self.HIGH_RISK_TAGS:
+        if force_sensitivity in ("L3_HIGH", "L2_REDACTED", "L1_PUBLIC"):
+            sensitivity = force_sensitivity
+        elif found_tags & self.HIGH_RISK_TAGS:
             sensitivity = "L3_HIGH"
         elif mapping:
             sensitivity = "L2_REDACTED"

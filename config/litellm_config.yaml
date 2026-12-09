@@ -6,7 +6,7 @@ model_list:
       api_base: os.environ/LOCAL_LLM_BASE_URL
       api_key: os.environ/LOCAL_LLM_API_KEY
 
-  # Local low-latency tier (Qwen3.5-9B-Q4_K_M on RTX 5070)
+  # Local low-latency tier (Qwen3.5-9B-Q4_K_M on RTX 5070, non-thinking)
   - model_name: local-fast
     litellm_params:
       model: os.environ/LOCAL_LLM_MODEL
@@ -20,7 +20,7 @@ model_list:
       api_base: os.environ/LOCAL_27B_BASE_URL
       api_key: os.environ/LOCAL_27B_API_KEY
 
-  # Commercial Economy tier 1 (DeepSeek-V4-Flash)
+  # Commercial non-thinking tier (DeepSeek-V4.1-Flash non-thinking = deepseek-chat)
   - model_name: cloud-econ
     litellm_params:
       model: os.environ/CLOUD_ECON_MODEL
@@ -34,12 +34,19 @@ model_list:
       api_base: os.environ/BAILIAN_BASE_URL
       api_key: os.environ/BAILIAN_API_KEY
 
-  # Commercial Flagship tier (Claude Sonnet 5 via Packy)
+  # Commercial Flagship tier (default non-thinking strong model for complex coding)
   - model_name: cloud-flagship
     litellm_params:
       model: os.environ/CLOUD_FLAGSHIP_MODEL
       api_base: os.environ/CLOUD_FLAGSHIP_BASE_URL
       api_key: os.environ/CLOUD_FLAGSHIP_API_KEY
+
+  # Commercial Reasoning Pro tier (DeepSeek-V4-Pro with auto-relaxed max_tokens)
+  - model_name: cloud-pro
+    litellm_params:
+      model: os.environ/CLOUD_PRO_MODEL
+      api_base: os.environ/CLOUD_ECON_BASE_URL
+      api_key: os.environ/CLOUD_ECON_API_KEY
 
 guardrails:
   - guardrail_name: hybrid-redaction-router
