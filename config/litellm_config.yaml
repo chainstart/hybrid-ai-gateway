@@ -1,0 +1,43 @@
+model_list:
+  # Default alias for hybrid auto-routing (rewritten by SensitiveRedactionGuardrail)
+  - model_name: auto
+    litellm_params:
+      model: os.environ/LOCAL_LLM_MODEL
+      api_base: os.environ/LOCAL_LLM_BASE_URL
+      api_key: os.environ/LOCAL_LLM_API_KEY
+
+  # Local low-latency tier (llama.cpp / vLLM / Ollama)
+  - model_name: local-fast
+    litellm_params:
+      model: os.environ/LOCAL_LLM_MODEL
+      api_base: os.environ/LOCAL_LLM_BASE_URL
+      api_key: os.environ/LOCAL_LLM_API_KEY
+
+  # Cloud economy tier (for L2 redacted & general traffic)
+  - model_name: cloud-econ
+    litellm_params:
+      model: os.environ/CLOUD_ECON_MODEL
+      api_base: os.environ/CLOUD_ECON_BASE_URL
+      api_key: os.environ/CLOUD_ECON_API_KEY
+
+  # Cloud flagship tier (for complex architecture & deep debugging)
+  - model_name: cloud-flagship
+    litellm_params:
+      model: os.environ/CLOUD_FLAGSHIP_MODEL
+      api_base: os.environ/CLOUD_FLAGSHIP_BASE_URL
+      api_key: os.environ/CLOUD_FLAGSHIP_API_KEY
+
+guardrails:
+  - guardrail_name: hybrid-redaction-router
+    litellm_params:
+      guardrail: hybrid_gateway.guardrail.SensitiveRedactionGuardrail
+      mode: ["pre_call", "post_call"]
+      default_on: true
+
+litellm_settings:
+  drop_params: true
+  num_retries: 2
+  request_timeout: 120
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
