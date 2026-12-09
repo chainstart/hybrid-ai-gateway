@@ -1,6 +1,6 @@
 [project]
 name = "hybrid-ai-gateway"
-version = "0.2.0"
+version = "0.2.1"
 description = "Enterprise hybrid AI gateway built on LiteLLM Proxy with reversible PII/secret redaction and sensitivity/complexity routing."
 readme = "README.md"
 requires-python = ">=3.11"
