@@ -158,7 +158,7 @@ PEM = "-----BEGIN RSA PRIVATE KEY-----\nMIIEowIBAAKCAQEA0abc\nQWERTY123==\n-----
         ("ghs_" + "Y" * 36, "GITHUB_TOKEN"),
         (GH_PAT, "GITHUB_TOKEN"),
         ("AKIAIOSFODNN7EXAMPLE", "AWS_KEY"),
-        ("ASIAY34FZKBOKMUTVV7A", "AWS_KEY"),
+        ("ASIA" + "FAKEKEYFORTEST00", "AWS_KEY"),  # 拼接构造的假值，避免被密钥扫描误报
         (JWT, "JWT"),
         (PEM, "PRIVATE_KEY"),
     ],
