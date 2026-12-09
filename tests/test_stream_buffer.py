@@ -13,3 +13,9 @@ def test_stream_buffer_non_matching_lt():
     chunks = ["x < ", "y and <PHONE_a3f9>"]
     out = "".join(buf.feed(c) for c in chunks) + buf.flush()
     assert out == "x < y and 13812345678"
+
+
+def test_stream_buffer_flush_returns_held_partial_prefix():
+    buf = StreamRestoreBuffer({"<PHONE_a3f9>": "13812345678"})
+    assert buf.feed("结尾 <PHO") == "结尾 "
+    assert buf.flush() == "<PHO"
